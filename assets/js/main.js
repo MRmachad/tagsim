@@ -1,0 +1,164 @@
+// TAG Sim — landing page. Sem bibliotecas: barra fixa, aparecer ao rolar, vídeo do topo e o formulário de demonstração.
+(() => {
+  'use strict'
+
+  const raiz = document.documentElement
+  const menosMovimento = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  raiz.classList.add('js')
+
+  /* ---------- Barra do topo fica sólida depois de rolar ---------- */
+  const nav = document.querySelector('.nav')
+  const aoRolar = () => nav && nav.classList.toggle('solid', window.scrollY > 40)
+  window.addEventListener('scroll', aoRolar, { passive: true })
+  aoRolar()
+
+  /* ---------- Aparece ao entrar na tela ---------- */
+  const revelar = document.querySelectorAll('.reveal')
+  if (!menosMovimento && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver(
+      (entradas) => {
+        entradas.forEach((e) => {
+          if (e.isIntersecting) {
+            e.target.classList.add('in')
+            io.unobserve(e.target)
+          }
+        })
+      },
+      { rootMargin: '0px 0px -10% 0px' },
+    )
+    revelar.forEach((el) => io.observe(el))
+  } else {
+    revelar.forEach((el) => el.classList.add('in'))
+  }
+
+  /* ---------- Vídeo do topo: só em tela larga, sem "menos movimento" e sem economia de dados ---------- */
+  const video = document.querySelector('.hero-media video')
+  const economia = navigator.connection && navigator.connection.saveData
+  if (video && !menosMovimento && !economia && window.innerWidth > 640) {
+    video.src = video.dataset.src
+    video.preload = 'auto'
+    video.play().catch(() => {})
+  }
+
+  /* ---------- Ano no rodapé ---------- */
+  const ano = document.getElementById('ano')
+  if (ano) ano.textContent = String(new Date().getFullYear())
+
+  /* ---------- Formulário: validação no campo e envio pelo FormSubmit (AJAX) ---------- */
+  const form = document.getElementById('form-demo')
+  if (!form) return
+
+  const ENDPOINT = 'https://formsubmit.co/ajax/tagsim.real@gmail.com'
+  const botao = form.querySelector('.btn-enviar')
+  const rotulo = botao.querySelector('.btn-label')
+  const caixaErro = form.querySelector('.form-erro')
+  const caixaOk = document.querySelector('.form-ok')
+
+  const regras = {
+    nome: (v) => v.trim().length >= 2 || 'Informe seu nome.',
+    email: (v) => {
+      const t = v.trim()
+      if (!t) return 'Informe seu e-mail.'
+      return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(t) || 'Confira o e-mail.'
+    },
+    empresa: (v) => v.trim().length >= 2 || 'Informe a empresa ou a escola.',
+    telefone: (v) => {
+      const digitos = v.replace(/\D/g, '')
+      return !v.trim() || (digitos.length >= 10 && digitos.length <= 13) || 'Use DDD + número.'
+    },
+  }
+
+  const campos = Array.from(form.querySelectorAll('[data-regra]'))
+
+  /** Valida um campo e mostra o resultado nele. `mostrar` = false só calcula. */
+  function conferir(campo, mostrar = true) {
+    const resultado = regras[campo.dataset.regra](campo.value)
+    const ok = resultado === true
+    if (mostrar) {
+      const caixa = campo.closest('.field')
+      caixa.classList.toggle('invalido', !ok)
+      caixa.classList.toggle('valido', ok && campo.value.trim() !== '')
+      campo.setAttribute('aria-invalid', ok ? 'false' : 'true')
+      caixa.querySelector('.field-erro').textContent = ok ? '' : resultado
+    }
+    return ok
+  }
+
+  function atualizarBotao() {
+    const pronto = campos.every((c) => conferir(c, false))
+    botao.setAttribute('aria-disabled', pronto ? 'false' : 'true')
+  }
+
+  campos.forEach((campo) => {
+    campo.addEventListener('blur', () => {
+      if (campo.value.trim() || campo.dataset.tocado) conferir(campo)
+      campo.dataset.tocado = '1'
+    })
+    campo.addEventListener('input', () => {
+      // depois do primeiro erro, a correção aparece na hora
+      if (campo.getAttribute('aria-invalid') === 'true' || campo.closest('.field').classList.contains('valido')) conferir(campo)
+      caixaErro.hidden = true
+      atualizarBotao()
+    })
+  })
+  atualizarBotao()
+
+  let enviando = false
+
+  form.addEventListener('submit', async (evento) => {
+    evento.preventDefault()
+    if (enviando) return
+
+    const invalidos = campos.filter((c) => !conferir(c))
+    if (invalidos.length) {
+      invalidos[0].focus()
+      return
+    }
+
+    const dados = new FormData(form)
+    const texto = (nome) => String(dados.get(nome) || '').trim()
+    const empresa = texto('empresa')
+
+    const corpo = {
+      Nome: texto('nome'),
+      email: texto('email'),
+      Empresa: empresa,
+      'Telefone/WhatsApp': texto('telefone') || '—',
+      Perfil: texto('perfil') || '—',
+      'O que quer treinar': texto('mensagem') || '—',
+      _subject: `TAG Sim · pedido de demonstração · ${empresa}`,
+      _template: 'table',
+      _captcha: 'false',
+      _honey: texto('_honey'),
+    }
+
+    enviando = true
+    caixaErro.hidden = true
+    botao.setAttribute('aria-busy', 'true')
+    rotulo.textContent = 'Enviando…'
+
+    try {
+      const resposta = await fetch(ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(corpo),
+      })
+      const json = await resposta.json().catch(() => ({}))
+      if (!resposta.ok || String(json.success) !== 'true') throw new Error(json.message || `HTTP ${resposta.status}`)
+
+      caixaOk.querySelector('.ok-email').textContent = corpo.email
+      form.hidden = true
+      caixaOk.hidden = false
+      caixaOk.focus()
+
+      if (window.fbq) fbq('track', 'Lead')
+      if (window.gtag) gtag('event', 'generate_lead')
+    } catch (erro) {
+      caixaErro.hidden = false
+    } finally {
+      enviando = false
+      botao.removeAttribute('aria-busy')
+      rotulo.textContent = 'Solicitar demonstração'
+    }
+  })
+})()
