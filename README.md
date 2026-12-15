@@ -2,7 +2,8 @@
 
 TAG Sim — Treinamento, Automação e Gamificação para a indústria, em 3D.
 
-Página estática (HTML, CSS e JS, sem build), publicada no GitHub Pages a partir da raiz do branch `main`.
+Página estática (HTML, CSS e JS, sem build), publicada no GitHub Pages a partir da raiz do branch `main`, em
+https://tagsim.com.br (domínio no arquivo `CNAME`).
 
 - `index.html`: a página. No `<head>` há os lugares marcados para o Pixel da Meta e a Google Tag.
 - `assets/css/style.css`, `assets/js/main.js`: estilo e comportamento (barra fixa, formulário).
