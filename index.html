@@ -38,15 +38,27 @@
       }
     </script>
 
-    <!-- ============================================================
-         Pixel da Meta: cole aqui o código base do Pixel (fbq).
-         ============================================================ -->
+    <!-- Meta Pixel Code (conjunto de dados TAG Sim) -->
+    <script>
+      !function(f,b,e,v,n,t,s)
+      {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+      n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+      if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+      n.queue=[];t=b.createElement(e);t.async=!0;
+      t.src=v;s=b.getElementsByTagName(e)[0];
+      s.parentNode.insertBefore(t,s)}(window, document,'script',
+      'https://connect.facebook.net/en_US/fbevents.js');
+      fbq('init', '1811189666662123');
+      fbq('track', 'PageView');
+    </script>
+    <!-- End Meta Pixel Code -->
 
     <!-- ============================================================
          Google Tag (gtag.js): cole aqui o código da Google Tag.
          ============================================================ -->
   </head>
   <body>
+    <noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=1811189666662123&ev=PageView&noscript=1" /></noscript>
     <a class="skip" href="#conteudo">Pular para o conteúdo</a>
 
     <header class="nav">
@@ -484,6 +496,7 @@
         </div>
         <div class="footer-side">
           <a class="mono" href="mailto:tagsim.real@gmail.com">tagsim.real@gmail.com</a>
+          <a class="mono" href="privacidade/">Política de privacidade</a>
           <p class="mono">© <span id="ano">2026</span> TAG Sim</p>
         </div>
       </div>
