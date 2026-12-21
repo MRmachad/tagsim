@@ -137,11 +137,16 @@
     botao.setAttribute('aria-busy', 'true')
     rotulo.textContent = 'Enviando…'
 
+    // sem resposta em 20 s, desiste e oferece o e-mail (nunca fica parado sem dizer nada)
+    const limite = new AbortController()
+    const relogio = setTimeout(() => limite.abort(), 20000)
+
     try {
       const resposta = await fetch(ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify(corpo),
+        signal: limite.signal,
       })
       const json = await resposta.json().catch(() => ({}))
       if (!resposta.ok || String(json.success) !== 'true') throw new Error(json.message || `HTTP ${resposta.status}`)
@@ -149,13 +154,23 @@
       caixaOk.querySelector('.ok-email').textContent = corpo.email
       form.hidden = true
       caixaOk.hidden = false
-      caixaOk.focus()
+      caixaOk.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      caixaOk.focus({ preventScroll: true })
 
       if (window.fbq) fbq('track', 'Lead')
       if (window.gtag) gtag('event', 'generate_lead')
     } catch (erro) {
+      console.warn('TAG Sim · envio do formulário falhou:', erro && erro.message)
+      // o lead não se perde: o link abre o e-mail do visitante já com os dados preenchidos
+      const linhas = Object.entries(corpo)
+        .filter(([k]) => !k.startsWith('_'))
+        .map(([k, v]) => `${k === 'email' ? 'E-mail' : k}: ${v}`)
+      caixaErro.querySelector('.erro-email').href =
+        `mailto:tagsim.real@gmail.com?subject=${encodeURIComponent(corpo._subject)}&body=${encodeURIComponent(linhas.join('\n'))}`
       caixaErro.hidden = false
+      caixaErro.scrollIntoView({ behavior: 'smooth', block: 'center' })
     } finally {
+      clearTimeout(relogio)
       enviando = false
       botao.removeAttribute('aria-busy')
       rotulo.textContent = 'Solicitar demonstração'
