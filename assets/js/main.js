@@ -48,7 +48,10 @@
   const form = document.getElementById('form-demo')
   if (!form) return
 
-  const ENDPOINT = 'https://formsubmit.co/ajax/tagsim.real@gmail.com'
+  // Web3Forms: o pedido chega em tagsim.real@gmail.com. A chave de acesso é pública por desenho (só envia para esse e-mail).
+  const ENDPOINT = 'https://api.web3forms.com/submit'
+  const CHAVE_WEB3FORMS = '1f961f32-cb85-48ce-8365-091d105c51d7'
+  const CAMPOS_TECNICOS = ['access_key', 'subject', 'from_name', 'replyto', 'botcheck']
   const botao = form.querySelector('.btn-enviar')
   const rotulo = botao.querySelector('.btn-label')
   const caixaErro = form.querySelector('.form-erro')
@@ -126,10 +129,11 @@
       'Telefone/WhatsApp': texto('telefone') || '—',
       Perfil: texto('perfil') || '—',
       'O que quer treinar': texto('mensagem') || '—',
-      _subject: `TAG Sim · pedido de demonstração · ${empresa}`,
-      _template: 'table',
-      _captcha: 'false',
-      _honey: texto('_honey'),
+      access_key: CHAVE_WEB3FORMS,
+      subject: `TAG Sim · pedido de demonstração · ${empresa}`,
+      from_name: 'Site TAG Sim',
+      replyto: texto('email'),
+      botcheck: texto('_honey'),
     }
 
     enviando = true
@@ -149,7 +153,7 @@
         signal: limite.signal,
       })
       const json = await resposta.json().catch(() => ({}))
-      if (!resposta.ok || String(json.success) !== 'true') throw new Error(json.message || `HTTP ${resposta.status}`)
+      if (!resposta.ok || json.success !== true) throw new Error(json.message || `HTTP ${resposta.status}`)
 
       caixaOk.querySelector('.ok-email').textContent = corpo.email
       form.hidden = true
@@ -163,10 +167,10 @@
       console.warn('TAG Sim · envio do formulário falhou:', erro && erro.message)
       // o lead não se perde: o link abre o e-mail do visitante já com os dados preenchidos
       const linhas = Object.entries(corpo)
-        .filter(([k]) => !k.startsWith('_'))
+        .filter(([k]) => !CAMPOS_TECNICOS.includes(k))
         .map(([k, v]) => `${k === 'email' ? 'E-mail' : k}: ${v}`)
       caixaErro.querySelector('.erro-email').href =
-        `mailto:tagsim.real@gmail.com?subject=${encodeURIComponent(corpo._subject)}&body=${encodeURIComponent(linhas.join('\n'))}`
+        `mailto:tagsim.real@gmail.com?subject=${encodeURIComponent(corpo.subject)}&body=${encodeURIComponent(linhas.join('\n'))}`
       caixaErro.hidden = false
       caixaErro.scrollIntoView({ behavior: 'smooth', block: 'center' })
     } finally {
