@@ -40,6 +40,27 @@
     video.play().catch(() => {})
   }
 
+  /* ---------- Passeio: em tela larga, toca enquanto está visível; se o visitante pausar, fica pausado ---------- */
+  const passeio = document.querySelector('[data-passeio]')
+  if (passeio && !menosMovimento && !economia && window.innerWidth > 640 && 'IntersectionObserver' in window) {
+    let naTela = false
+    let pausadoPeloVisitante = false
+    passeio.addEventListener('pause', () => {
+      if (naTela) pausadoPeloVisitante = true
+    })
+    passeio.addEventListener('play', () => {
+      pausadoPeloVisitante = false
+    })
+    new IntersectionObserver(
+      ([e]) => {
+        naTela = e.isIntersecting
+        if (!naTela) passeio.pause()
+        else if (!pausadoPeloVisitante) passeio.play().catch(() => {})
+      },
+      { threshold: 0.4 },
+    ).observe(passeio)
+  }
+
   /* ---------- Ano no rodapé ---------- */
   const ano = document.getElementById('ano')
   if (ano) ano.textContent = String(new Date().getFullYear())
