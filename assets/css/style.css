@@ -342,7 +342,7 @@ a {
   position: absolute;
   inset: 0;
   z-index: -2;
-  background: #2a2d31 url(../img/hero.jpg) center / cover no-repeat;
+  background: #2a2d31 url(../img/hero.jpg?v=2) center / cover no-repeat;
 }
 
 .hero-media video {
