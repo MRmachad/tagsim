@@ -1425,6 +1425,18 @@ section {
   }
 }
 
+.contato-insta,
+.footer-side .insta {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 8px;
+}
+
+.contato-insta {
+  margin-top: 14px;
+}
+
 /* ---------- Menos movimento ---------- */
 @media (prefers-reduced-motion: reduce) {
   html {
